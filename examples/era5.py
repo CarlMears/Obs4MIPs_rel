@@ -3,9 +3,10 @@
 import logging
 from collections.abc import Sequence
 from pathlib import Path
-from typing import NamedTuple, Optional, Union
+from typing import Dict, NamedTuple, Optional, Union
 
 import numpy as np
+import xarray as xr
 from netCDF4 import Dataset
 from numpy.typing import NDArray
 
@@ -80,49 +81,131 @@ def read_era5_data_monthly(
         lats = f["latitude"][:]
         lons = f["longitude"][:]
         land_fraction = f["lsm"][:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for land_fraction')
+            lats = np.flip(lats, 0).copy()
+            land_fraction = np.flip(land_fraction, 1).copy()
 
     with Dataset(input_files['orography'], "r") as f:
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         surface_height = f["z"][:,:].astype(np.float32)
         # Note: orography is in geopotential, need to convert to meters later
+        if lats[0] > lats[-1]:
+            print('flipping lats for surface_height')
+            lats = np.flip(lats, 0).copy()
+            surface_height = np.flip(surface_height, 1).copy()
         
 
     with Dataset(input_files['surf_pressure'], "r") as f:
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         surface_pressure = f["sp"][:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for surface_pressure')
+            lats = np.flip(lats, 0).copy()
+            surface_pressure = np.flip(surface_pressure, 1).copy()
 
     with Dataset(input_files['sea_ice'], "r") as f:
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         sea_ice_fraction = f["siconc"][:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for sea_ice_fraction')
+            lats = np.flip(lats, 0).copy()
+            sea_ice_fraction = np.flip(sea_ice_fraction, 1).copy()
 
     with Dataset(input_files['t2m'], "r") as f:
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         surface_temperature = f["t2m"][:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for surface_temperature')
+            lats = np.flip(lats, 0).copy()
+            surface_temperature = np.flip(surface_temperature, 1).copy()
 
     with Dataset(input_files['tdew'], "r") as f:
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         surface_dewpoint = f["d2m"][:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for surface_dewpoint')
+            lats = np.flip(lats, 0).copy()
+            surface_dewpoint = np.flip(surface_dewpoint, 1).copy()
 
     with Dataset(input_files['tskin'], "r") as f:
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         skin_temperature = f["skt"][:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for skin_temperature')
+            lats = np.flip(lats, 0).copy()
+            skin_temperature = np.flip(skin_temperature, 1).copy()
 
     with Dataset(input_files['w10m'], "r") as f:
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         wind_10m = f["si10"][:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for wind_10m')
+            lats = np.flip(lats, 0).copy()
+            wind_10m = np.flip(wind_10m, 1).copy()
 
     with Dataset(input_files['cld'], "r") as f:
         try:
-            levels = f["level"][:].astype(np.float32)
+            levels_cld = f["level"][:].astype(np.float32)
         except IndexError:
-            levels = f["pressure_level"][:].astype(np.float32)
+            levels_cld = f["pressure_level"][:].astype(np.float32)
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         liquid_content = f["clwc"][:,:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for liquid_content')
+            lats = np.flip(lats, 0).copy()
+            liquid_content = np.flip(liquid_content, 2).copy()
 
     with Dataset(input_files['geopot'], "r") as f:
+        try:
+            levels_g = f["level"][:].astype(np.float32)
+        except IndexError:
+            levels_g = f["pressure_level"][:].astype(np.float32)
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         height = f["z"][:,:,:].astype(np.float32)
         # Convert geopotential to geopotential height later
+        if lats[0] > lats[-1]:
+            print('flipping lats for height')
+            lats = np.flip(lats, 0).copy()
+            height = np.flip(height, 2).copy()
         
 
     with Dataset(input_files['q'], "r") as f:
+        try:
+            levels_q = f["level"][:].astype(np.float32)
+        except IndexError:
+            levels_q = f["pressure_level"][:].astype(np.float32)
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
+                
         specific_humidity = f["q"][:,:,:].astype(np.float32)
+        if lats[0] > lats[-1]:
+            print('flipping lats for specific_humidity')
+            lats = np.flip(lats, 0).copy()
+            specific_humidity = np.flip(specific_humidity, 2).copy()
 
     with Dataset(input_files['t'], "r") as f:
+        try:
+            levels_t = f["level"][:].astype(np.float32)
+        except IndexError:
+            levels_t = f["pressure_level"][:].astype(np.float32)
+        lats = f["latitude"][:]
+        lons = f["longitude"][:]
         temperature = f["t"][:,:,:].astype(np.float32)
-
-    logging.info(f"Post-processing ERA5 data ({len(levels)} pressure levels)")
+        if lats[0] > lats[-1]:
+            print('flipping lats for temperature')
+            lats = np.flip(lats, 0).copy()
+            temperature = np.flip(temperature, 2).copy()
+    
 
     # By default, netCDF4 returns masked arrays for all the variables above.
     # However, there shouldn't be any values that are actually masked in the
@@ -143,7 +226,6 @@ def read_era5_data_monthly(
             skin_temperature,
             #sea_ice_fraction, # sea ice can have masked values
             wind_10m,
-            levels,
             temperature,
             specific_humidity,
             height,
@@ -160,7 +242,10 @@ def read_era5_data_monthly(
     surface_height = np.ma.getdata(surface_height)
     skin_temperature = np.ma.getdata(skin_temperature)
     wind_10m = np.ma.getdata(wind_10m)
-    levels = np.ma.getdata(levels)
+    levels_t = np.ma.getdata(levels_t)
+    levels_q = np.ma.getdata(levels_q)
+    levels_g = np.ma.getdata(levels_g)
+    levels_cld = np.ma.getdata(levels_cld)
     temperature = np.ma.getdata(temperature)
     specific_humidity = np.ma.getdata(specific_humidity)
     height = np.ma.getdata(height)
@@ -188,31 +273,54 @@ def read_era5_data_monthly(
     height = np.moveaxis(height, 1, -1)
     liquid_content = np.moveaxis(liquid_content, 1, -1)
 
-    # The latitudes need to be adjusted. In the ERA5 files, the latitudes are in
-    # *descending* order from 90 to -90, and the longitudes are in ascending
-    # order from 0 to 360. Leave the longitudes alone, but flip the latitudes so
-    # they go from -90 to 90.
-    lats = -lats
+    # # The latitudes need to be adjusted. In the ERA5 files, the latitudes are in
+    # # *descending* order from 90 to -90, and the longitudes are in ascending
+    # # order from 0 to 360. Leave the longitudes alone, but flip the latitudes so
+    # # they go from -90 to 90.
+    # lats = -lats
 
-    temperature = np.flip(temperature, 1).copy()
-    specific_humidity = np.flip(specific_humidity, 1).copy()
-    height = np.flip(height, 1).copy()
-    liquid_content = np.flip(liquid_content, 1).copy()
-    surface_pressure = np.flip(surface_pressure, 1).copy()
-    surface_temperature = np.flip(surface_temperature, 1).copy()
-    surface_dewpoint = np.flip(surface_dewpoint, 1).copy()
-    surface_height = np.flip(surface_height, 1).copy()
-    skin_temperature = np.flip(skin_temperature, 1).copy()
-    wind_10m = np.flip(wind_10m, 1).copy()
-    sea_ice_fraction = np.flip(sea_ice_fraction, 1).copy()
-    land_fraction = np.flip(land_fraction, 1).copy()
+    # temperature = np.flip(temperature, 1).copy()
+    # specific_humidity = np.flip(specific_humidity, 1).copy()
+    # height = np.flip(height, 1).copy()
+    # liquid_content = np.flip(liquid_content, 1).copy()
+    # surface_pressure = np.flip(surface_pressure, 1).copy()
+    # surface_temperature = np.flip(surface_temperature, 1).copy()
+    # surface_dewpoint = np.flip(surface_dewpoint, 1).copy()
+    # surface_height = np.flip(surface_height, 1).copy()
+    # skin_temperature = np.flip(skin_temperature, 1).copy()
+    # wind_10m = np.flip(wind_10m, 1).copy()
+    # sea_ice_fraction = np.flip(sea_ice_fraction, 1).copy()
+    # land_fraction = np.flip(land_fraction, 1).copy()
 
     # the pressure levels are upside down, from 1,000 hPa to 1 hPa, need to reverse them
-    levels = levels[::-1].copy()
-    temperature = np.flip(temperature,3).copy()
-    specific_humidity = np.flip(specific_humidity,3).copy()
-    height = np.flip(height,3).copy()
-    liquid_content = np.flip(liquid_content,3).copy()
+    if levels_t[0] > levels_t[-1]:
+        print('flipping pressure for temperature')
+        levels_t = np.flip(levels_t, 0).copy()
+        temperature = np.flip(temperature, 3).copy()
+
+    if levels_q[0] > levels_q[-1]:
+        print('flipping pressure for specific_humidity')
+        levels_q = np.flip(levels_q, 0).copy()
+        specific_humidity = np.flip(specific_humidity, 3).copy()
+
+    if levels_g[0] > levels_g[-1]:
+        print('flipping pressure for height')
+        levels_g = np.flip(levels_g, 0).copy()
+        height = np.flip(height, 3).copy()
+
+    if levels_cld[0] > levels_cld[-1]:
+        print('flipping pressure for liquid_content')
+        levels_cld = np.flip(levels_cld, 0).copy()
+        liquid_content = np.flip(liquid_content, 3).copy()
+
+    levels = levels_t  # all the levels should be the same, but just in case, use the temperature levels
+    logging.info(f"Post-processing ERA5 data ({len(levels)} pressure levels)")
+    # print('levels', levels)
+    # print('levels_cld', levels_cld)
+    # print('temperature[0,90,180,:]', temperature[0,90,180,:])
+    # print('specific_humidity[0,90,180,:]', specific_humidity[0,90,180,:])
+    # print('height[0,90,180,:]', height[0,90,180,:])
+    # print('liquid_content[0,90,180,:]', liquid_content[0,90,180,:])
 
     year = input_files['year']
     month = input_files['month']
@@ -342,13 +450,35 @@ def buck_vap(temperature: NDArray[np.float32]) -> NDArray[np.float32]:
     temp_c: NDArray[np.float32] = temperature - 273.15
     return 6.1121 * np.exp((18.678 - temp_c / 234.5) * (temp_c / (257.14 + temp_c)))
 
+def read_time_from_era5_dataset(ds):
+    # the ERA5 files have either a "time" or "valid_time" variable, depending on the file. 
+    # If the "time" variable is not present, use "valid_time" instead.
+    try:
+        time = ds["time"]
+    except KeyError:
+        time_temp = ds["valid_time"]
+        time = time_temp.astype('datetime64[s]').astype('int64')
+        time = time // 3600  # convert seconds to hours
+        time = time + 613608  # convert to hours since 1900-01-01
+
+    return time
+
+
 
 def read_time_indices(surface_file: Path, levels_file: Path) -> list[int]:
     """Return the available time indices in the two ERA5 files."""
     with Dataset(surface_file, "r") as f:
         surface_times = f["time"][:]
     with Dataset(levels_file, "r") as f:
-        level_times = f["time"][:]
+        try:
+            level_times = f["time"][:]
+        except IndexError:
+            try:
+                level_times = f["valid_time"][:]
+                level_times = level_times// 3600  # convert seconds to hours
+                level_times = level_times + 613608  # convert to hours since 1900-01-01
+            except IndexError:
+                raise Exception("ERA5 levels file has no 'time' or 'valid_time' variable")
 
     # The "time" coordinate variable is an integer so an exact comparison works
     if not np.array_equal(surface_times, level_times):
@@ -397,7 +527,7 @@ def read_era5_data(
         # TODO: Probably the lats/lons/time coordinate variables should be
         # checked to ensure the levels file matches the surface file...but for
         # now we'll just be really trusting
-        levels = f["level"][:].astype(np.float32)
+        levels = f["pressure_level"][:].astype(np.float32)
         temperature = f["t"][times, :, :, :].astype(np.float32)
         specific_humidity = f["q"][times, :, :, :].astype(np.float32)
         height = f["z"][times, :, :, :].astype(np.float32)
@@ -496,3 +626,121 @@ def read_era5_data(
         columnar_water_vapor,
         columnar_cloud_liquid,
     )
+
+
+def read_era5_data_xr(
+    surface_file: Path,
+    levels_file: Path,
+    time_subset: Optional[Sequence[int]] = None,
+) -> Dict:
+    """Read the pair of ERA5 surface/levels files.
+
+    Optionally, a subset of the time values can be read.
+    """
+    ds = xr.open_dataset(surface_file)
+
+    time = read_time_from_era5_dataset(ds)
+
+    logging.info(f"Reading surface data: {surface_file}")
+    if time_subset is not None:
+        logging.info(f"Subsetting hour indices to: {time_subset}")
+
+    times: Union[slice, Sequence[int]]
+    if time_subset is None:
+        times = slice(None)
+    else:
+        times = time_subset
+
+    # The non-coordinate variables are all stored as packed integers and
+    # automatically unpacked to float64. To reduce peak memory usage, each one
+    # is converted to a float32 array.
+    lats = ds["lat"][:].values
+    lons = ds["lon"][:].values
+    time = read_time_from_era5_dataset(ds)
+    
+    surface_pressure = ds["sp"][times, :, :].astype(np.float32).values
+    surface_temperature = ds["t2m"][times, :, :].astype(np.float32).values
+    #skin_temperature = ds["skt"][times, :, :].astype(np.float32).values
+    surface_dewpoint = ds["d2m"][times, :, :].astype(np.float32).values
+    surface_height = ds["z"][times, :, :].astype(np.float32).values
+    columnar_water_vapor = ds["tcwv"][times, :, :].astype(np.float32).values
+    columnar_cloud_liquid = ds["tclw"][times, :, :].astype(np.float32).values
+
+    if lats[0] > lats[-1]:
+        lats = -lats
+        surface_pressure = np.flip(surface_pressure, 1)
+        surface_temperature = np.flip(surface_temperature, 1)
+        #skin_temperature = np.flip(skin_temperature, 1)
+        surface_dewpoint = np.flip(surface_dewpoint, 1)
+        surface_height = np.flip(surface_height, 1)
+        columnar_water_vapor = np.flip(columnar_water_vapor, 1)
+        columnar_cloud_liquid = np.flip(columnar_cloud_liquid, 1)
+
+    logging.info(f"Reading profiles data: {levels_file}")
+    ds_lev = xr.open_dataset(levels_file)
+    # TODO: Probably the lats/lons/time coordinate variables should be
+    # checked to ensure the levels file matches the surface file...but for
+    # now we'll just be really trusting
+    lats_level = ds_lev["lat"][:].values
+    lons_level = ds_lev["lon"][:].values
+    try:
+        levels = ds_lev["level"][:].astype(np.float32).values
+    except KeyError:
+        levels = ds_lev["pressure_level"][:].astype(np.float32).values
+    temperature = ds_lev["t"][times, :, :, :].astype(np.float32).values
+    specific_humidity = ds_lev["q"][times, :, :, :].astype(np.float32).values
+    height = ds_lev["z"][times, :, :, :].astype(np.float32).values
+    liquid_content = ds_lev["clwc"][times, :, :, :].astype(np.float32).values
+
+    if lats_level[0] > lats_level[-1]:
+        lats_level = -lats_level
+        temperature = np.flip(temperature, 1)
+        specific_humidity = np.flip(specific_humidity, 1)
+        height = np.flip(height, 1)
+        liquid_content = np.flip(liquid_content, 1)
+
+    logging.info(f"Post-processing ERA5 data ({len(levels)} pressure levels)")
+
+    # The reciprocal of the standard gravity, in units of s^2 / m
+    # https://en.wikipedia.org/wiki/Standard_gravity
+    INV_STANDARD_GRAVITY = 1 / 9.80665
+
+    # Convert geopotential to geopotential height
+    # (https://apps.ecmwf.int/codes/grib/param-db?id=129)
+    height *= INV_STANDARD_GRAVITY
+    surface_height *= INV_STANDARD_GRAVITY
+
+    # Convert surface pressure from Pa to hPa
+    surface_pressure *= 1e-2
+
+    # The 4d arrays should be reordered from (time, levels, lat, lon) to (time,
+    # lat, lon, levels)
+    temperature = np.moveaxis(temperature, 1, -1)
+    specific_humidity = np.moveaxis(specific_humidity, 1, -1)
+    height = np.moveaxis(height, 1, -1)
+    liquid_content = np.moveaxis(liquid_content, 1, -1)
+
+    # the pressure levels are upside down, from 1,000 hPa to 1 hPa, need to reverse them
+    levels = levels[::-1].copy()
+    temperature = np.flip(temperature,3).copy()
+    specific_humidity = np.flip(specific_humidity,3).copy()
+    height = np.flip(height,3).copy()
+    liquid_content = np.flip(liquid_content,3).copy()
+
+    return {
+        "levels": levels,
+        "lats": lats,
+        "lons": lons,
+        "time": time,
+        "temperature": temperature,
+        "specific_humidity": specific_humidity,
+        "height": height,
+        "liquid_content": liquid_content,
+        "surface_pressure": surface_pressure,
+        "surface_temperature": surface_temperature,
+        #"skin_temperature": skin_temperature,
+        "surface_dewpoint": surface_dewpoint,
+        "surface_height": surface_height,
+        "columnar_water_vapor": columnar_water_vapor,
+        "columnar_cloud_liquid": columnar_cloud_liquid,
+    }

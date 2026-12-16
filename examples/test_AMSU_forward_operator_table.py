@@ -24,7 +24,7 @@ if __name__ == "__main__":
     year = 2024
     OxygenAbs_index = 5
 
-    path_to_era5 = Path(__file__).resolve().parent / 'input_data' / 'ERA5' / 'monthly'
+    path_to_era5 = Path('/mnt/n/data/model/ERA5/monthly')
     
     # find a list of the ERA5 files needed
     era5_files = era5_monthly_files(year_to_do=year, month_to_do=month, path_to_era5=path_to_era5)
