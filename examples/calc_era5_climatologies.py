@@ -72,7 +72,7 @@ if __name__ == "__main__":
             "liquid_content_climatology": (("month", "latitude", "longitude","levels"), liquid_content_climatology),
             "wind_10m_climatology": (("month", "latitude", "longitude"), wind_10m_climatology),
             "sea_ice_fraction_climatology": (("month", "latitude", "longitude"), sea_ice_fraction_climatology),
-            "specific_humidity_climatology": (("month", "latitude", "longitude","levels"), sea_ice_fraction_climatology),
+            "specific_humidity_climatology": (("month", "latitude", "longitude","levels"), specific_humidity_climatology),
         },
         coords={
             "month": np.arange(1, 13),  
