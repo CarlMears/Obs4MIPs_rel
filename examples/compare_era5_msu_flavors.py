@@ -7,6 +7,7 @@ from rss_monthly_maps.monthly_maps import MonthlyMaps
 
 
 compare_list = ["no_cloud","clim_cloud","clim_wind","clim_seaice","rosenkranz"]
+compare_list = ["telsem","clim_specific_humidity"]   
 
 for compare_flavor in compare_list:
     print(f"Comparing baseline vs {compare_flavor}...")

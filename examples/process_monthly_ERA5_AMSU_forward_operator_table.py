@@ -39,11 +39,20 @@ if __name__ == "__main__":
     amsu_op = AMSUForwardOperatorTable(AMSU_channel=5,OxygenAbs_index=OxygenAbs_index)
     
 
+
     if flavor == "clim_cloud":
         # Load climatology data
         climatology_file = Path('/mnt/flux-write/ERA5/monthly/AMSU_climatologies/ERA5_climatologies_1980-2019.nc')
         climatology_ds = xr.open_dataset(climatology_file)
         cloud_liquid_content_climatology = climatology_ds['liquid_content_climatology'].values
+        print(f"Loaded climatology data from {climatology_file}")
+        print()
+
+    if flavor == "clim_specific_humidity":
+        # Load climatology data
+        climatology_file = Path('/mnt/flux-write/ERA5/monthly/AMSU_climatologies/ERA5_climatologies_1980-2019.nc')
+        climatology_ds = xr.open_dataset(climatology_file)
+        specific_humidity_climatology = climatology_ds['specific_humidity_climatology'].values
         print(f"Loaded climatology data from {climatology_file}")
         print()
 
@@ -61,6 +70,15 @@ if __name__ == "__main__":
         climatology_ds = xr.open_dataset(climatology_file)
         sea_ice_fraction_climatology = climatology_ds['sea_ice_fraction_climatology'].values
         print(f"Loaded climatology data from {climatology_file}")
+        print()
+
+    if flavor == "telsem":
+        path_to_telsem = Path('/mnt/m/Obs4MIPs_rel/telsem2_regridded/ERA5_1deg_emissivity_grids.nc')
+        telsem_ds = xr.open_dataset(path_to_telsem)
+        telsem_emiss = telsem_ds['emiss'].values
+        bad = np.where(~np.isfinite(telsem_emiss))
+        telsem_emiss[bad] = 0.9
+        print(f"Loaded telsem data from {path_to_telsem}")
         print()
 
     for year in range(1979,2026):
@@ -84,6 +102,11 @@ if __name__ == "__main__":
                 # The climatology data is assumed to be structured as (month, level, lat, lon)
                 model_data['liquid_content'][0,:,:,:] = cloud_liquid_content_climatology[month - 1, :, :, :]
 
+            if flavor == "clim_specific_humidity":
+                # Replace specific_humidity with climatology values for the corresponding month
+                # The climatology data is assumed to be structured as (month, level, lat, lon)
+                model_data['specific_humidity'][0,:,:,:] = specific_humidity_climatology[month - 1, :, :, :]
+
             if flavor == "clim_wind":
                 # Replace wind_10m with climatology values for the corresponding month
                 # The climatology data is assumed to be structured as (month, lat, lon)
@@ -93,6 +116,11 @@ if __name__ == "__main__":
                 # Replace sea_ice_fraction with climatology values for the corresponding month
                 # The climatology data is assumed to be structured as (month, lat, lon)
                 model_data['sea_ice_fraction'][0,:,:] = sea_ice_fraction_climatology[month - 1, :, :]
+
+            if flavor == "telsem":
+                emiss_in = telsem_emiss[month - 1, :, :]
+                too_low = np.where(np.all([emiss_in < 0.8,model_data['surface_height'][0,:,:] < 200.0],axis=0))
+                emiss_in[too_low] = 0.9
 
             # some simple checks on the data
             result = check_model_data(model_data, verbose=False)
@@ -119,10 +147,10 @@ if __name__ == "__main__":
             #         plot_global_map(array[0, :, :], title=f"{key} (level 0)", vmin=min_max_dict[key][0], vmax=min_max_dict[key][1], plt_colorbar=True)
             #     elif len(array.shape) == 4:
             #         # 4D variable (time, level, lat, lon)
-            #         plot_global_map(array[0, :, :, 34], title=f"{key} (time 0, level 0)", vmin=min_max_dict[key][0], vmax=min_max_dict[key][1], plt_colorbar=True)
+            #         plot_global_map(arra y[0, :, :, 34], title=f"{key} (time 0, level 0)", vmin=min_max_dict[key][0], vmax=min_max_dict[key][1], plt_colorbar=True)
             
             #compute the brightness temperatures for the specified month and year
-            brightness_temperatures_5 = amsu_op.compute_tbs(model_data)
+            brightness_temperatures_5 = amsu_op.compute_tbs(model_data, land_emiss_in = emiss_in if flavor == "telsem" else None)
 
             channels_present = list(brightness_temperatures_5.keys())  # For AMSU Channel 5, we compute TLT and TMT. 
                                                                     # For AMSU Channel 7, we compute TTS. 
