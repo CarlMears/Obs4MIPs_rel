@@ -74,7 +74,7 @@
             
             real(4),dimension(num_profiles),intent(in)                      :: wind
             real(4),dimension(num_views,num_profiles),intent(in)            :: land_emiss_in
-
+l
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: emissivity 
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: surf_wt        
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: space_wt
@@ -86,12 +86,15 @@
             real(4),dimension(num_views,num_profiles),intent(out)           :: tau            
                 
             integer(4),intent(out)                                          :: error
+
             integer(4)                             :: i
 
             real(4),dimension(0:num_levels)      :: t_i
             real(4),dimension(0:num_levels)      :: p_i
             real(4),dimension(0:num_levels)      :: q_i
             real(4),dimension(0:num_levels)      :: cld_i
+
+            real(4),dimension(num_views)         :: land_emiss_in_i
             integer(4)                           :: num_levels_ok
             integer(4)                           :: level
 
@@ -118,9 +121,11 @@
                 p_i(num_levels_ok) = p_surf(i)
                 q_i(num_levels_ok) = q_surf(i)
                 cld_i(num_levels_ok) = cld_surf(i)
+
+                land_emiss_in_i(:) = land_emiss_in(:,i)
                 
                 call calc_tb_multiview_table_AMSU(t_i(0:num_levels_ok),p_i(0:num_levels_ok),q_i(0:num_levels_ok),cld_i(0:num_levels_ok), &
-                     cld_mix,num_levels_ok,amsu_channel,theta,num_views,wind(i),land_emiss_in, &
+                     cld_mix,num_levels_ok,amsu_channel,theta,num_views,wind(i),land_emiss_in_i, &
                      emissivity(:,:,i),surf_wt(:,:,i),space_wt(:,:,i),tb(:,:,i),tb_up(:,i),tb_dw(:,i),tau(:,i),error)
             enddo
             end subroutine calc_tb_multiview_table_AMSU_multi_profiles
