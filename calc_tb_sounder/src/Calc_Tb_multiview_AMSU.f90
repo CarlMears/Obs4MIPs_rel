@@ -74,7 +74,7 @@
             
             real(4),dimension(num_profiles),intent(in)                      :: wind
             real(4),dimension(num_views,num_profiles),intent(in)            :: land_emiss_in
-l
+
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: emissivity 
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: surf_wt        
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: space_wt
