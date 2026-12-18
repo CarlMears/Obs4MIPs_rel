@@ -27,13 +27,9 @@ print()
 if __name__ == "__main__":
 
     OxygenAbs_index = 5
-    for year in [2023]:
-        for month in range(12,13):
-            if year == 2022 and month < 10:
-                continue
-            # if year == 2026 and month < 6:
-            #     continue
-
+    for year in [2015]:
+        for month in range(1,13):
+            
             days_in_month = calendar.monthrange(year, month)[1]
             hours_in_month = days_in_month * 24
 

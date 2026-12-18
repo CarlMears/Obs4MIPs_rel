@@ -279,6 +279,93 @@ class AMSUForwardOperatorTable:
             raise ValueError(f'Unsupported AMSU_channel: {self.AMSU_channel}')
         print
         return output_dict
+
+    def compute_tbs_CMIP7(self, model_data: Dict[str, 
+                                               NDArray[np.float32]],
+                                               land_emiss_in = None) -> Dict[str, NDArray[np.float32]]:
+    
+    
+            
+            if self.AMSU_channel not in [5, 7, 9]:
+                raise ValueError(f"Unsupported AMSU channel: {self.AMSU_channel}. Supported channels are 5, 7, and 9.")
+            
+            
+            one,num_lats,num_lons = surf_q.shape
+            land_emiss_in_formatted = np.zeros((len(AMSU_NOM_EIAS),num_lats*num_lons), dtype=np.float32) + 0.9
+            if land_emiss_in is not None:
+                for iview in range(len(AMSU_NOM_EIAS)):
+                    land_emiss_in_formatted[iview,:] = land_emiss_in.flatten()
+            land_emiss_in = land_emiss_in_formatted
+            land_emiss_in = land_emiss_in.astype(np.float32) # ensure it's 1D and float32
+    
+            
+            emissivity, surf_wt, space_wt, tb, tb_up, tb_dw, tau, err = self.calc_vs_fov(
+                t=model_data['ta'],
+                p=model_data['plev'],
+                q=model_data['hus'],
+                cld=model_data['cld_water'],
+                surf_t = model_data['tas'],
+                surf_p = model_data['ps'],
+                surf_cld = np.zeros_like(model_data['huss']),  # assuming no cloud liquid content at surface
+                surf_q = model_data['huss'],
+                cld_mix=0,  
+                num_levels=len(model_data['plev']),
+                theta=np.array(AMSU_NOM_EIAS, dtype=np.float32), 
+                num_views=len(AMSU_NOM_EIAS),  
+                wind=model_data['sfcWind'], 
+                land_emiss_in=land_emiss_in, 
+                amsu_channel=self.AMSU_channel
+            )
+    
+            ocean_frac = 1 - model_data['land_fraction']
+            si_frac = model_data['sea_ice_fraction']*ocean_frac
+            ocean_frac = ocean_frac - si_frac
+            land_frac = model_data['land_fraction']
+        
+            # for TB, surf_wt and emissivity, we need to combine the ocean, land, and sea ice values using the respective fractions.
+            # OCEAN = 0
+            # LAND  = 1
+            # SEA_ICE = 2
+    
+            
+            tb_combined = np.full_like(tau, np.nan, dtype=np.float32)
+            emiss_combined = np.full_like(tau, np.nan, dtype=np.float32)
+            surf_wt_combined = np.full_like(tau, np.nan, dtype=np.float32)
+    
+            num_views = tau.shape[0]
+            for iview in range(num_views):
+                tb_combined[iview,:,:] = (tb[0,iview,:,:]*ocean_frac + tb[1,iview,:,:]*land_frac + tb[2,iview,:,:]*si_frac) 
+                emiss_combined[iview,:,:] = (emissivity[0,iview,:,:]*ocean_frac + emissivity[1,iview,:,:]*land_frac + emissivity[2,iview,:,:]*si_frac)
+                surf_wt_combined[iview,:,:] = (surf_wt[0,iview,:,:]*ocean_frac + surf_wt[1,iview,:,:]*land_frac + surf_wt[2,iview,:,:]*si_frac)
+             
+            output_dict = {}
+            num_lats = tb_combined.shape[1]
+            num_lons = tb_combined.shape[2]
+    
+            if self.AMSU_channel == 5:
+                tlt_wts = np.array(AMSU_A_CHAN5_TLT_WTS)
+                tmt_wts = np.array(AMSU_A_CHAN5_TMT_WTS)
+    
+                TLT_Tbs = np.tensordot(tb_combined, tlt_wts, axes=([0],[0]))
+                TMT_Tbs = np.tensordot(tb_combined, tmt_wts, axes=([0],[0]))
+                
+                output_dict['tbs_TMT'] = TMT_Tbs
+                output_dict['tbs_TLT'] = TLT_Tbs
+    
+            elif self.AMSU_channel == 7:
+                tts_wts = np.array(AMSU_A_CHAN7_TTS_WTS)
+                TTS_Tbs = np.tensordot(tb_combined, tts_wts, axes=([0],[0]))
+                output_dict['tbs_TTS'] = TTS_Tbs
+                
+            elif self.AMSU_channel == 9:
+                tls_wts = np.array(AMSU_A_CHAN9_TLS_WTS)
+                TLS_Tbs = np.tensordot(tb_combined, tls_wts, axes=([0],[0]))
+                output_dict['tbs_TLS'] = TLS_Tbs
+                
+            else:
+                raise ValueError(f'Unsupported AMSU_channel: {self.AMSU_channel}')
+            print
+            return output_dict
     
 
 

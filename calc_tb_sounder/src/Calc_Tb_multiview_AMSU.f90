@@ -73,7 +73,7 @@
             real(4),dimension(num_views),intent(in)                         :: theta
             
             real(4),dimension(num_profiles),intent(in)                      :: wind
-            real(4),dimension(num_views),intent(in)                         :: land_emiss_in
+            real(4),dimension(num_views,num_profiles),intent(in)            :: land_emiss_in
 
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: emissivity 
             real(4),dimension(3,num_views,num_profiles),intent(out)         :: surf_wt        
