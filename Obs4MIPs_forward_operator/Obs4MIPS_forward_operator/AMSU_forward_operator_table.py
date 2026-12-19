@@ -281,24 +281,20 @@ class AMSUForwardOperatorTable:
         return output_dict
 
     def compute_tbs_CMIP7(self, model_data: Dict[str, 
-                                               NDArray[np.float32]],
-                                               land_emiss_in = None) -> Dict[str, NDArray[np.float32]]:
+                                               NDArray[np.float32]]) -> Dict[str, NDArray[np.float32]]:
     
     
             
             if self.AMSU_channel not in [5, 7, 9]:
                 raise ValueError(f"Unsupported AMSU channel: {self.AMSU_channel}. Supported channels are 5, 7, and 9.")
             
-            
-            one,num_lats,num_lons = surf_q.shape
-            land_emiss_in_formatted = np.zeros((len(AMSU_NOM_EIAS),num_lats*num_lons), dtype=np.float32) + 0.9
-            if land_emiss_in is not None:
-                for iview in range(len(AMSU_NOM_EIAS)):
-                    land_emiss_in_formatted[iview,:] = land_emiss_in.flatten()
-            land_emiss_in = land_emiss_in_formatted
+            num_lats,num_lons,num_levels = model_data['ta'].shape
+
+            land_emiss_in = np.zeros((len(AMSU_NOM_EIAS),num_lats*num_lons), dtype=np.float32) + 0.9
+            for iview in range(len(AMSU_NOM_EIAS)):
+                land_emiss_in[iview,:] = model_data['emiss'].flatten()
             land_emiss_in = land_emiss_in.astype(np.float32) # ensure it's 1D and float32
     
-            
             emissivity, surf_wt, space_wt, tb, tb_up, tb_dw, tau, err = self.calc_vs_fov(
                 t=model_data['ta'],
                 p=model_data['plev'],
@@ -317,10 +313,10 @@ class AMSUForwardOperatorTable:
                 amsu_channel=self.AMSU_channel
             )
     
-            ocean_frac = 1 - model_data['land_fraction']
-            si_frac = model_data['sea_ice_fraction']*ocean_frac
+            ocean_frac = 1 - model_data['lsm']
+            si_frac = model_data['siconc']*ocean_frac
             ocean_frac = ocean_frac - si_frac
-            land_frac = model_data['land_fraction']
+            land_frac = model_data['lsm']
         
             # for TB, surf_wt and emissivity, we need to combine the ocean, land, and sea ice values using the respective fractions.
             # OCEAN = 0
@@ -364,7 +360,7 @@ class AMSUForwardOperatorTable:
                 
             else:
                 raise ValueError(f'Unsupported AMSU_channel: {self.AMSU_channel}')
-            print
+            
             return output_dict
     
 
