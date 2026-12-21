@@ -1,5 +1,3 @@
-from Obs4MIPS_forward_operator import AMSUForwardOperatorTable
-from Obs4MIPS_forward_operator.check_model_data import check_model_data
 
 from era5 import era5_monthly_files,read_era5_data_monthly
 import numpy as np
@@ -72,7 +70,7 @@ if __name__ == "__main__":
             "liquid_content_climatology": (("month", "latitude", "longitude","levels"), liquid_content_climatology),
             "wind_10m_climatology": (("month", "latitude", "longitude"), wind_10m_climatology),
             "sea_ice_fraction_climatology": (("month", "latitude", "longitude"), sea_ice_fraction_climatology),
-            "specific_humidity_climatology": (("month", "latitude", "longitude","levels"), sea_ice_fraction_climatology),
+            "specific_humidity_climatology": (("month", "latitude", "longitude","levels"), specific_humidity_climatology),
         },
         coords={
             "month": np.arange(1, 13),  
@@ -83,6 +81,21 @@ if __name__ == "__main__":
     )
 
     output_file = path_to_output / f'ERA5_climatologies_1980-2019.nc'
+    ds_out.to_netcdf(output_file)
+    print(f"Climatology data saved to {output_file}")
+
+    ds_out = xr.Dataset(
+        {
+            "wind_10m_climatology": (("month", "latitude", "longitude"), wind_10m_climatology),
+        },
+        coords={
+            "month": np.arange(1, 13),  
+            "lats": model_data['lats'],
+            "lons": model_data['lons'],
+        },
+    )
+
+    output_file = path_to_output / f'ERA5_wind10_climatologies_1980-2019.nc'
     ds_out.to_netcdf(output_file)
     print(f"Climatology data saved to {output_file}")
     print()
