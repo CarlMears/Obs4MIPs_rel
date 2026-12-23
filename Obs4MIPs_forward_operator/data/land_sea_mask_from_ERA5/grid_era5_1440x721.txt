@@ -1,0 +1,14 @@
+gridtype  = lonlat
+gridsize  = 1038240        # Total grid points (xsize * ysize)
+xsize     = 1440          # Number of longitude points
+ysize     = 721          # Number of latitude points
+xname     = lon
+xlongname = "longitude"
+xunits    = "degrees_east"
+yname     = lat
+ylongname = "latitude"
+yunits    = "degrees_north"
+xfirst    = 0.0       # Center of the first longitude cell
+xinc      = 0.25          # Longitude step/resolution
+yfirst    = 90.0        # Center of the first latitude cell
+yinc      = -0.25          # Latitude step/resolution
