@@ -2,8 +2,10 @@ import sys
 sys.path.append('/mnt/m/Obs4MIPs_rel/examples')
 sys.path.append('/mnt/m/Obs4MIPs_rel/Obs4MIPs_forward_operator')
 
-from Obs4MIPS_forward_operator import AMSUForwardOperatorTable
-from Obs4MIPS_forward_operator.check_model_data import check_model_data
+
+import Obs4MIPS_forward_operator
+#from Obs4MIPS_forward_operator import AMSUForwardOperatorTable
+#from Obs4MIPS_forward_operator.check_model_data import check_model_data
 
 import datetime
 import numpy as np
@@ -37,10 +39,11 @@ if __name__ == "__main__":
     make_test_plots = False
 
     # intialize the AMSU forward operator for choosen channel
-    amsu_op = AMSUForwardOperatorTable(AMSU_channel=AMSU_channel,OxygenAbs_index=OxygenAbs_index)
+    amsu_op = Obs4MIPS_forward_operator.AMSUForwardOperatorTable(AMSU_channel=AMSU_channel,OxygenAbs_index=OxygenAbs_index)
 
     path_to_cmip7 = Path('/mnt/n/data/model/CMIP7')
     path_to_output = Path('/mnt/flux-write/CMIP7_output/monthly')
+    path_to_clim_data = Path(Obs4MIPS_forward_operator.__file__).parent.parent / 'data'
     model = 'ACCESS-ESM1-6'
     experiment = 'historical'
     run_id = 'r1i1p1f1'
@@ -66,7 +69,7 @@ if __name__ == "__main__":
         log.info(f'Reading CMIP file: {model} {experiment} {run_id} {date_key}:')
         try:
             log.info(files[date_key])
-            cmip7_dict = read_cmip7_data_monthly(files[date_key],grid_string=None,log=log)
+            cmip7_dict = read_cmip7_data_monthly(files[date_key],path_to_clim_data,grid_string=None,log=log)
         except Exception as e:
             log.error(f"Error reading CMIP7 data for date {date_key}: {e}")
             continue

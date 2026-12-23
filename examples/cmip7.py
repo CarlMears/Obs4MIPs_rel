@@ -52,6 +52,7 @@ def cmip7_monthly_files(model_id : str, experiment : str, run_id : str, path_to_
 
 def read_cmip7_data_monthly(
     input_files: dict,
+    path_to_clim_data: Path,
     grid_string = 'None',  #'r144x72'
     log = None
 ) -> dict:
@@ -86,8 +87,8 @@ def read_cmip7_data_monthly(
     #use the land mask from ERA5
     if log is not None:
         log.info('Using and mask from ERA5')
-    path_to_ERA5_land_mask = '/mnt/n/data/model/CMIP7/land_sea_mask_from_ERA5/land_sea_mask.nc'
-    path_to_ERA5_grid =      '/mnt/n/data/model/CMIP7/land_sea_mask_from_ERA5/grid_era5_1440x721.txt'
+    path_to_ERA5_land_mask = str(path_to_clim_data / 'land_sea_mask_from_ERA5' / 'land_sea_mask.nc')
+    path_to_ERA5_grid =      str(path_to_clim_data / 'land_sea_mask_from_ERA5' / 'grid_era5_1440x721.txt')
     if grid_string is None:
         ds_land = cdo.remapcon(ta_file, input=f"-setgrid,{path_to_ERA5_grid} {path_to_ERA5_land_mask}",returnXDataset=True)
     else:
@@ -98,11 +99,11 @@ def read_cmip7_data_monthly(
 
     #use wind climatology from ERA5
     
-    path_to_ERA5_wind_climatology = '/mnt/n/data/model/CMIP7/wind_clim_from_ERA5/ERA5_climatologies_1980-2019.nc'
+    path_to_ERA5_wind_climatology = str(path_to_clim_data / 'wind_clim_from_ERA5' / 'ERA5_wind10_climatologies_1980-2019.nc')
     if log is not None:
         log.info('Using wind climatology from ERA5')
         log.info(path_to_ERA5_wind_climatology)
-    path_to_ERA5_grid ='/mnt/n/data/model/CMIP7/wind_clim_from_ERA5/grid_era5_360x181.txt'
+    path_to_ERA5_grid = str(path_to_clim_data / 'wind_clim_from_ERA5' / 'grid_era5_360x181.txt')
     if grid_string is None:
         ds_wind = cdo.remapcon(ta_file, input=f"-setgrid,{path_to_ERA5_grid} {path_to_ERA5_wind_climatology}",returnXDataset=True)
     else:
@@ -118,8 +119,8 @@ def read_cmip7_data_monthly(
     return_dict['sfcWind'] = wind
 
     #use the telsem2 emissivity climatology
-    path_to_telsem_emissivity_climatology = '/mnt/n/data/model/CMIP7/land_emiss_from_telsem/telsem_1deg_emissivity_grids.nc'
-    path_to_telsem_grid = '/mnt/n/data/model/CMIP7/land_emiss_from_telsem/grid_telsem_360x181.txt'
+    path_to_telsem_emissivity_climatology = str(path_to_clim_data / 'land_emiss_from_telsem' / 'telsem_1deg_emissivity_grids.nc')
+    path_to_telsem_grid = str(path_to_clim_data / 'land_emiss_from_telsem' / 'grid_telsem_360x181.txt')
     if log is not None:
         log.info('Using telsem2 emissivity climatology')
         log.info(path_to_telsem_emissivity_climatology)
