@@ -119,7 +119,7 @@ def read_cmip7_data_monthly(
     return_dict['sfcWind'] = wind
 
     #use the telsem2 emissivity climatology
-    path_to_telsem_emissivity_climatology = str(path_to_clim_data / 'land_emiss_from_telsem' / 'telsem_1deg_emissivity_grids.nc')
+    path_to_telsem_emissivity_climatology = str(path_to_clim_data / 'land_emiss_from_telsem' / 'telsem_1deg_emissivity_grids_adjusted.nc')
     path_to_telsem_grid = str(path_to_clim_data / 'land_emiss_from_telsem' / 'grid_telsem_360x181.txt')
     if log is not None:
         log.info('Using telsem2 emissivity climatology')
