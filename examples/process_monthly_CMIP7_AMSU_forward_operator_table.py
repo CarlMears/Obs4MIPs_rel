@@ -35,7 +35,7 @@ print()
 if __name__ == "__main__":
 
     OxygenAbs_index = 5
-    AMSU_channel = 5
+    AMSU_channel = 7
     make_test_plots = False
 
     # intialize the AMSU forward operator for choosen channel
@@ -135,3 +135,4 @@ if __name__ == "__main__":
             output_path = path_to_output / output_file 
             log.info(f"Writing output to {output_path}")
             tb_ds_regrid.to_netcdf(output_path)
+        print()
