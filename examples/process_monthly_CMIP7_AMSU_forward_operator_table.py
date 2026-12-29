@@ -35,7 +35,7 @@ print()
 if __name__ == "__main__":
 
     OxygenAbs_index = 5
-    AMSU_channel = 7
+    AMSU_channel = 5
     make_test_plots = False
 
     # intialize the AMSU forward operator for choosen channel
